@@ -174,8 +174,11 @@ trait BaseModel
             && isset(self::$schema[$field]['fulltext_search'])
             && self::$schema[$field]['fulltext_search'] == true
         ) {
-            $keyword = self::getFullTextWildcards($keyword);
-            return $model->whereRaw("MATCH($table.$field) AGAINST('$keyword' IN BOOLEAN MODE)");
+            // RequestHelper đã chạy StringHelper::filter (replaceMQ nhân đôi dấu '), trả lại dấu ' gốc vì giá trị đi qua binding.
+            // Không ghép thẳng từ khoá vào SQL: replaceMQ bị vượt qua bằng \\' (thoát khỏi chuỗi → SQL injection).
+            // $field đã kiểm tra trong $schema, $table lấy từ model → không phải dữ liệu người dùng.
+            $keyword = self::getFullTextWildcards(str_replace("''", "'", (string) $keyword));
+            return $model->whereRaw("MATCH($table.$field) AGAINST(? IN BOOLEAN MODE)", [$keyword]);
         }
         return $model;
     }

@@ -194,8 +194,9 @@ trait BaseModelMongoDB
             && isset(self::$fields[$field]['fulltext_search'])
             && self::$fields[$field]['fulltext_search'] == true
         ) {
-            $keyword = self::getFullTextWildcards($keyword);
-            return $model->whereRaw("MATCH($table.$field) AGAINST('$keyword' IN BOOLEAN MODE)");
+            // Chưa hỗ trợ: MATCH … AGAINST là cú pháp MySQL, không chạy trên MongoDB (lời gọi trong baseQueryBuilder đang tắt).
+            // Bản cũ ghép thẳng từ khoá vào chuỗi (SQL injection) → bỏ; muốn bật thì dùng $text search + text index của MongoDB.
+            return $model;
         }
         return $model;
     }
